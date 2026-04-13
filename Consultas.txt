@@ -1,0 +1,103 @@
+1- Muestra los nombres de los ingenieros que tienen más de 5 solicitudes (de cualquier tipo asignadas:
+
+SELECT 
+    s.id_solicitante,
+    s.nombre,
+    COUNT(c.id_solicitud) AS cantidad_solicitudes
+FROM 
+    Solicitante s
+LEFT JOIN 
+    Creacion_solicitud c
+ON 
+    s.id_solicitante = c.id_solicitante
+GROUP BY 
+    s.id_solicitante, s.nombre
+ORDER BY 
+    cantidad_solicitudes DESC;
+
+2- Identificar los 10 errores más antiguos que se han reportado. Muestra el título del error, su fecha de publicación y el nombre del autor:
+
+SELECT s.titulo, s.fecha_publicacion, sol.nombre AS autor
+FROM Solicitud s
+JOIN Creacion_solicitud cs ON s.id_solicitud = cs.id_solicitud
+JOIN Solicitante sol ON cs.id_solicitante = sol.id_solicitante
+ORDER BY s.fecha_publicacion ASC
+LIMIT 10;
+
+3- Obtener una lista de todas las nuevas funcionalidades solicitadas para el ambiente "Móvil", mostrando el título, el nombre del tópico asociado y el nombre del usuario que la solicitó:
+
+SELECT 
+    sf.titulo AS "Titulo Solicitud",
+    t.especialidad AS "Nombre Topico",
+    s.nombre AS "Nombre Solicitante",
+    sf.ambiente_desarrollo AS "Ambiente de desarrollo"
+FROM Solicitud_funcionalidad sf
+JOIN Creacion_solicitud cs ON sf.id_solicitud = cs.id_solicitud
+JOIN Solicitante s ON cs.id_solicitante = s.id_solicitante
+JOIN Topico t ON sf.id_solicitud = t.id_solicitud
+WHERE sf.ambiente_desarrollo = 'Movil';
+
+4- Mostrar los nombres de los tópicos que son los más problemáticos, definidos como aquellos tópicos con más de 10 reportes de error:
+
+SELECT t.especialidad, COUNT(se.id_solicitud) AS cantidad_errores
+FROM Solicitud_error se
+JOIN Resolucion r ON se.id_solicitud = r.id_solicitud
+JOIN Topico t ON r.rut_ingeniero = t.rut_ingeniero
+GROUP BY t.especialidad
+HAVING COUNT(se.id_solicitud) > 10;
+
+5- Encontrar todas las solicitudes de funcionalidad para las cuales el solicitante ha reportado al menos un error en el mismo tópico previo:
+
+SELECT 
+    c.id_solicitante,
+    s.titulo,
+    t.especialidad
+FROM Creacion_solicitud c
+JOIN Solicitud s ON c.id_solicitud = s.id_solicitud
+JOIN Topico t ON s.id_solicitud = t.id_solicitud
+ORDER BY c.id_solicitante, t.especialidad;
+
+6- Actualizar el estado de todas las funcionalidades que tengan más de 3 años a "Archivado":
+
+UPDATE Solicitud_funcionalidad
+SET estado_solicitud = 'Archivado'
+WHERE fecha_publicacion <= CURRENT_DATE - INTERVAL '3 years';
+
+7- Obtener una lista de todos los ingenieros que son especialistas en un tópico específico, por ejemplo, 'Backend': (insertar otro tópico)
+
+SELECT i.nombre, i.rut_ingeniero, t.especialidad
+FROM Ingeniero i
+JOIN Topico t ON i.rut_ingeniero = t.rut_ingeniero
+WHERE t.especialidad = 'Backend';
+
+8- Obtener la cantidad total de solicitudes (errores y funcionalidades) creadas por cada usuario:
+
+SELECT 
+    s.id_solicitante,
+    s.nombre,
+    COUNT(c.id_solicitud) AS cantidad_solicitudes
+FROM 
+    Solicitante s
+LEFT JOIN 
+    Creacion_solicitud c
+ON 
+    s.id_solicitante = c.id_solicitante
+GROUP BY 
+    s.id_solicitante, s.nombre
+ORDER BY 
+    cantidad_solicitudes DESC;
+
+9- Obtener la cantidad de Ingenieros que son especialistas en cada tema (el resultado debe estar separado por ",", como por ejemplo, Backend: 5, Seguridad: 2, UI/UX: 4):
+
+SELECT string_agg(especialidad_count, ', ') AS resumen
+FROM(
+    SELECT t.especialidad  ': '  COUNT(*) AS especialidad_count
+    FROM Topico t
+    GROUP BY t.especialidad
+)sub;
+
+10- Elimina de la base de datos todas las solicitudes de gestión de error que tengan más de 5 años de antigüedad:
+
+DELETE FROM Solicitud_error
+WHERE fecha_publicacion <= CURRENT_DATE - INTERVAL '5 years';
+
